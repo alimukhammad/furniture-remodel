@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>My kitchen planner</title>
+    <meta
+      name="description"
+      content="Plan a kitchen in 3D: real room sizes, custom cabinets, marks for pipes and sockets, fit checks and prices."
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#1c1917" media="(prefers-color-scheme: dark)" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="icons/icon-192.png" />
+    <link rel="stylesheet" href="css/style.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Kitchen planner</h1>
+      <button id="undo" aria-label="Undo">
+        <svg viewBox="0 0 24 24"><path d="M8 4 3 9l5 5M3 9h11a6 6 0 0 1 0 12h-3" /></svg>
+      </button>
+      <button id="redo" aria-label="Redo">
+        <svg viewBox="0 0 24 24"><path d="m16 4 5 5-5 5M21 9H10a6 6 0 0 0 0 12h3" /></svg>
+      </button>
+      <button id="save" data-x="designs">Save</button>
+    </header>
+    <main id="wrap">
+      <div id="stage">
+        <svg id="plan" hidden role="img" aria-label="Plan of the kitchen from above"></svg>
+        <div id="views">
+          <button id="v3" class="on">3D</button><button id="v2">Plan</button
+          ><button id="vm" class="t3" aria-expanded="false" aria-controls="vmenu">Views</button>
+        </div>
+        <div id="vmenu" hidden></div>
+        <div id="pad" hidden>
+          <button data-go="f" aria-label="Walk forward">
+            <svg viewBox="0 0 24 24"><path d="m5 14 7-7 7 7" /></svg></button
+          ><button data-go="l" aria-label="Step left">
+            <svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7" /></svg></button
+          ><button data-go="b" aria-label="Walk back">
+            <svg viewBox="0 0 24 24"><path d="m5 10 7 7 7-7" /></svg></button
+          ><button data-go="r" aria-label="Step right">
+            <svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div id="zoom">
+          <button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button
+          ><button id="zr" aria-label="Reset view" style="font-size: 14px">Fit</button
+          ><button id="zm" class="t3" aria-label="One finger moves the view" aria-pressed="false">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div id="tip">Loading 3D view…</div>
+    </main>
+    <aside>
+      <nav>
+        <button id="t-units" class="on">Units</button><button id="t-marks">Marks</button
+        ><button id="t-price">Price</button><button id="t-room">Room</button><button id="t-check">Check</button>
+      </nav>
+      <div id="panel"></div>
+    </aside>
+    <section id="sheet" role="dialog" aria-labelledby="sht" hidden>
+      <div id="sh">
+        <button id="sback">Back</button>
+        <h2 id="sht"></h2>
+        <button id="sx">Close</button>
+      </div>
+      <div id="sb"></div>
+      <div id="sf"></div>
+    </section>
+    <!-- Plain scripts that share one scope: the order matters. -->
+    <script src="vendor/three/three.min.js"></script>
+    <script src="js/platform.js"></script>
+    <script src="js/data.js"></script>
+    <script src="js/geometry.js"></script>
+    <script src="js/scene.js"></script>
+    <script src="js/camera.js"></script>
+    <script src="js/plan.js"></script>
+    <script src="js/panel.js"></script>
+    <script src="js/prices.js"></script>
+    <script src="js/marks.js"></script>
+    <script src="js/appliances.js"></script>
+    <script src="js/designs.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+      if ('serviceWorker' in navigator && location.protocol !== 'file:')
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    </script>
+  </body>
+</html>
