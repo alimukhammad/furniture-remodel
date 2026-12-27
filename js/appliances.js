@@ -31,8 +31,7 @@ function quest(k) {
 function questUI() {
   const [t, l] = Q[qs];
   let h = `<div class="bar"><i style="width:${((qs + 1) / Q.length) * 100}%"></i></div><h2>${l}</h2>`;
-  if (t === '@gap')
-    return h + '<p>How much space must stay free by the fridge? I used the 22 cm from your sketch.</p>' + gapUI();
+  if (t === '@gap') return h + '<p>How much space must stay free by the fridge? Use 0 if you need none.</p>' + gapUI();
   if (t === '@live') return h + '<p>Where is the living area when you look at the Plan view?</p>' + liveUI();
   const D = draft;
   h += segx('qst', ST, D.st);

@@ -17,7 +17,7 @@ function setF(x, v, el) {
     if (b === 'name') m.name = str(v);
     else if (!Number.isFinite(f)) return;
     else if (b === 's') {
-      m.s = Math.min(8, Math.max(0, f | 0));
+      m.s = Math.min(10, Math.max(0, f | 0));
       m.t = mpos({ ...m, t: 1e9 }).L / 2;
     } else if (b === 't') m.t = mpos({ ...m, t: f }).t;
     else m[b] = Math.min(b === 'y' ? S.room.H : 600, Math.max(b === 'y' ? 0 : 5, f));
@@ -55,8 +55,17 @@ async function act(x, y, el) {
     draft.st = y;
     return sheet();
   }
+  if (x === 'newroom') return openSetup();
+  if (x === 'wall') {
+    S.room[y] = !S.room[y];
+    if (S.room.wr && S.room.liveSide === 'right') S.room.liveSide = 'none';
+    if (S.room.wt && S.room.liveSide === 'top') S.room.liveSide = 'none';
+    return re();
+  }
   if (x === 'gapSide' || x === 'liveSide') {
     S.room[x] = y;
+    if (y === 'right' && x === 'liveSide') S.room.wr = false;
+    if (y === 'top' && x === 'liveSide') S.room.wt = false;
     if (x === 'liveSide') home();
     return re();
   }
@@ -71,7 +80,7 @@ async function act(x, y, el) {
       m = {
         id: Math.max(0, ...S.marks.map((k) => k.id)) + 1,
         k: y,
-        s: c[5],
+        s: markWall(c[5]),
         t: 0,
         y: c[4],
         w: c[2],
@@ -123,6 +132,10 @@ async function act(x, y, el) {
     } catch {}
     if (!ok(s)) {
       dmsg = 'That design could not be opened.';
+      if (!$('setup').hidden) {
+        setupMsg = dmsg;
+        return setupUpdate();
+      }
       return sheet();
     }
     use(s);
@@ -131,6 +144,7 @@ async function act(x, y, el) {
     M = { id: d.id, name: d.name, rev: d.updated, json: last };
     keepM();
     closeSheet();
+    endSetup();
     msel = 0;
     home();
     all();
@@ -212,6 +226,10 @@ async function act(x, y, el) {
       const s = d && (d.design || d);
       if (!ok(s)) {
         dmsg = 'That file is not a kitchen design.';
+        if (!$('setup').hidden) {
+          setupMsg = dmsg;
+          return setupUpdate();
+        }
         return sheet();
       }
       use(s);
@@ -219,6 +237,7 @@ async function act(x, y, el) {
       M = { id: '', name: str(d.name), rev: '', json: '' };
       keepM();
       closeSheet();
+      endSetup();
       msel = 0;
       home();
       all();
@@ -338,7 +357,10 @@ function panel() {
     if (i)
       h += `<div class="row" style="margin-top:0"><button data-act="rot">Turn 90°</button><button data-act="copy">Duplicate</button><button data-act="del" class="del">Remove</button></div>${editor(i, 'i')}
   <h2>Position</h2><div class="f">${num('i-x', 'Left or right in plan', i.x)}${num('i-z', 'Up or down in plan', i.z)}</div>`;
-    else h += '<p>Tap a unit in the picture or above to change it, or add a new one below.</p>';
+    else
+      h += S.items.length
+        ? '<p>Tap a unit in the picture or above to change it, or add a new one below.</p>'
+        : '<p>Your room is empty. Choose a unit below, or start with the appliance questions.</p>';
     h += `<h2 id="addh">Add a unit</h2><div class="cards">${Object.entries(CATS)
       .map(([k, c]) => {
         const q = shot(make(c[1][k === 'hood' || k === 'sink' || k === 'living' ? 0 : 1]), 160, 160);
@@ -348,14 +370,18 @@ function panel() {
   }
   if (tab === 'room') {
     const r = S.room;
-    h = `<h2>Wall lengths, cm</h2><p>In the order of your sketch, top to bottom. Units move with the wall they stand on.</p><div class="f">${DIM.map((d) => num('r-' + d[0], d[1], r[d[0]], 0.5)).join('')}</div>
-  <h2>Ceiling and beam</h2><div class="f">${num('r-H', 'Ceiling height', r.H, 0.5)}${num('r-beamY', 'Floor to beam', r.beamY, 0.5)}${num('r-beamW', 'Beam width', r.beamW, 0.5)}</div><label class="ck"><input type="checkbox" id="r-beam" ${r.beam ? 'checked' : ''}>Show the beam and check against it</label>
+    h = `<h2>Wall lengths, cm</h2><p>From the top left, going round the room. Units move with the wall they stand on.</p><div class="f">${shapeWalls()
+      .map((w) => num('r-' + w[0], w[1], r[w[0]], 0.5))
+      .join('')}</div>
+  <h2>Other sides with a wall</h2><div class="row"><button data-x="wall" data-y="wr" class="${r.wr ? 'on' : ''}" aria-pressed="${r.wr}">Right side</button><button data-x="wall" data-y="wt" class="${r.wt ? 'on' : ''}" aria-pressed="${r.wt}">Top side</button></div>
+  <button data-x="newroom">Start a new room</button>
+  <h2>Ceiling and beam</h2><div class="f">${num('r-H', 'Ceiling height', r.H, 0.5)}${num('r-beamY', 'Floor to beam', r.beamY, 0.5)}${num('r-beamW', 'Beam width', r.beamW, 0.5)}${num('r-beamX', 'Left wall to beam', beamLeft(), 0.5)}</div><label class="ck"><input type="checkbox" id="r-beam" ${r.beam ? 'checked' : ''}>Show the beam and check against it</label>
   <h2>Kitchen and living room</h2>${liveUI()}<h2>Extra space by the fridge</h2>${gapUI()}<h2>Worktop: ${TOPS[S.top][0]}</h2>${sw('top', TOPS, S.top)}<h2>Floor: ${FLOORS[S.floor][0]}</h2>${sw('floor', FLOORS, S.floor)}`;
   }
   if (tab === 'check') {
     h = `<div id="iss"></div><h2>Unit list, cm</h2><table><tr><th>Unit</th><th>W × D × H</th></tr>${S.items.map((k) => `<tr><td>${esc(k.name)}</td><td>${R2(k.w)} × ${R2(k.d)} × ${R2(k.h)}</td></tr>`).join('')}</table>
   <div class="row"><button data-act="list">Copy unit list</button><button data-act="code">Copy design code</button></div><p id="msg" role="status">The design is saved in this browser. Use the code to open it on another device.</p>
-  <label for="load">Paste a design code</label><textarea id="load"></textarea><div class="row"><button data-act="load">Load code</button><button data-act="reset" class="del">Start over from my sketch</button></div>`;
+  <label for="load">Paste a design code</label><textarea id="load"></textarea><div class="row"><button data-act="load">Load code</button><button data-x="newroom">Start a new room</button></div>`;
   }
   p.innerHTML = h;
   const a = p.querySelector('.chips .on');
@@ -413,8 +439,8 @@ function put(id, v) {
   if (!Number.isFinite(v)) return;
   const [a, k] = id.split('-');
   if (a === 'r') {
-    const lo = { H: 180, beamY: 100, beamW: 5, ext: 0 }[k] ?? 1;
-    setRoom(k, Math.min(900, Math.max(lo, v)));
+    const lo = { H: 180, beamY: 100, beamW: 5, beamX: 0, ext: 0 }[k] ?? 1;
+    setRoom(k, Math.min(1500, Math.max(lo, v)));
   } else {
     const i = a === 'n' ? draft : cur();
     if (!i) return;
@@ -550,10 +576,6 @@ for (const P1 of [P0, $('sheet')]) {
       S.items.forEach((k) => {
         if (CAB[k.type]) k.fin = i.fin;
       });
-    if (d.act === 'reset') {
-      use(fresh());
-      home();
-    }
     if (d.act === 'load') {
       let s;
       try {
@@ -589,6 +611,7 @@ for (const P1 of [P0, $('sheet')]) {
   });
 }
 addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('setup').hidden) return started && endSetup();
   if (e.key === 'Escape' && !$('sheet').hidden) cat && draft ? ((draft = null), sheet(1)) : closeSheet();
 });
 for (const t of TABS)
@@ -618,7 +641,24 @@ function start(d) {
     try {
       s = JSON.parse(localStorage.getItem(KEY));
     } catch {}
-  if (!ok(s)) s = fresh();
+  // no design yet: hold the planner behind the room setup
+  started = ok(s);
+  if (!started)
+    s = emptyDesign({
+      ...room0(),
+      a: 300,
+      b: 0,
+      c: 0,
+      d: 0,
+      e: 0,
+      f: 0,
+      g: 0,
+      h: 400,
+      ext: 0,
+      shape: 'rect',
+      beam: false,
+      liveSide: 'none',
+    });
   use(s);
   last = JSON.stringify(S);
   if (d && d.S) {
@@ -638,6 +678,14 @@ function start(d) {
   setV(G ? 3 : 2);
   all();
   if (cat) sheet(1);
+  if (!started || (d && d.setup)) {
+    try {
+      const saved = (d && d.setup) || JSON.parse(localStorage.getItem(SETUP_KEY));
+      if (saved && SHAPES[saved.shape]) SU = { ...newSetup(), ...saved, v: { ...saved.v } };
+      if (!LIV[SU.liveSide]) SU.liveSide = 'none';
+    } catch {}
+    openSetup(true);
+  }
 }
 const useC = (k) =>
   Promise.race([
@@ -668,6 +716,7 @@ useC('db').then((v) => {
               };
             })
             .sort((a, b) => (a.updated < b.updated ? 1 : -1));
+          if (!$('setup').hidden) setupSaved();
           if (dz) sheet();
         },
         () => {
@@ -681,6 +730,13 @@ useC('db').then((v) => {
   if (dz) sheet();
 });
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => ({ S, sel, tab, cat, draft: cat ? draft : null }));
+hot?.snapshot?.(() => ({
+  S: started ? S : null,
+  sel,
+  tab,
+  cat,
+  draft: cat ? draft : null,
+  setup: $('setup').hidden ? null : SU,
+}));
 if (hot?.ready) hot.ready(start);
 else start(hot?.data);

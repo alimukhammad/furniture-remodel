@@ -18,7 +18,7 @@ if (T)
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 1.5;
-    Object.assign(sun.shadow.camera, { left: -450, right: 450, top: 450, bottom: -450, near: 50, far: 1800 });
+    Object.assign(sun.shadow.camera, { left: -450, right: 450, top: 450, bottom: -450, near: 50, far: 4000 });
     sc.add(sun, sun.target);
     G = { rn, sc, cam, sun, root: new T.Group(), mats: {}, cv: rn.domElement, th: 0, ph: 0, r: 0, t: new T.Vector3() };
     sc.add(G.root);
@@ -508,6 +508,7 @@ function draw3(bad) {
   fl.geometry.computeVertexNormals();
   g.add(fl);
   segs().forEach((s, k) => {
+    if (s.off) return;
     const L = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
     if (L < 0.1) return;
     const mx = (s.a[0] + s.b[0]) / 2,
@@ -522,6 +523,7 @@ function draw3(bad) {
     const c = new T.Mesh(new T.BoxGeometry(L + 10, 5, 8), mat(k === hl ? '#1747c4' : '#66716c'));
     c.position.set(mx - s.n[0] * 4, r.H + 2.5, mz - s.n[1] * 4);
     c.rotation.y = ry;
+    c.userData.cap = [mx, mz, s.n[0], s.n[1]];
     g.add(c);
     const q = new T.Mesh(new T.PlaneGeometry(L, 7), mat('#ffffff'));
     q.position.set(mx + s.n[0] * 0.4, 3.5, mz + s.n[1] * 0.4);
@@ -578,7 +580,9 @@ function draw3(bad) {
     a.position.set(R ? lv.x0 + 55 : cx, 6, R ? cz + 40 : lv.z1 - 55);
     g.add(a);
     const c = label('Kitchen', '#1747c4', 1.5);
-    c.position.set(P[6][0] + 75, 6, r.a + 45);
+    r.shape === 'steps'
+      ? c.position.set(P[6][0] + 75, 6, r.a + 45)
+      : c.position.set((P[6][0] + P[9][0]) / 2, 6, r.a * 0.5);
     g.add(c);
   }
   for (const z of gaps()) {
@@ -657,6 +661,16 @@ function draw3(bad) {
   }
   G.rn.shadowMap.needsUpdate = true;
   G.sun.position.set(P[8][0] + 250, 650, -50);
-  G.sun.target.position.set(P[4][0], 60, P[3][1]);
+  G.sun.target.position.set(
+    r.shape === 'steps' ? P[4][0] : P[9][0] / 2,
+    60,
+    r.shape === 'steps' ? P[3][1] : P[9][1] / 2,
+  );
+  const reach = Math.max(450, Math.hypot(P[9][0], P[9][1]) * 0.8),
+    sc = G.sun.shadow.camera;
+  if (sc.right !== reach) {
+    Object.assign(sc, { left: -reach, right: reach, top: reach, bottom: -reach });
+    sc.updateProjectionMatrix();
+  }
   paint();
 }

@@ -35,7 +35,14 @@ function draw2(
         : `<line x1="0" y1="0" x2="${Lv.x1}" y2="0"`) +
       ` stroke="var(--blue)" stroke-width="${2 * k}" stroke-dasharray="${7 * k} ${5 * k}"/>` +
       tx((Lv.x0 + Lv.x1) / 2, (Lv.z0 + Lv.z1) / 2, 'Living room', 0, 'fill:var(--blue);font-weight:700', fs * 1.25) +
-      tx(P[6][0] + 70, Math.max(26 * k, P[1][1] * 0.45), 'Kitchen', 0, 'fill:var(--blue);font-weight:700', fs * 1.25);
+      tx(
+        S.room.shape === 'steps' ? P[6][0] + 70 : (P[6][0] + P[9][0]) / 2,
+        Math.max(26 * k, P[1][1] * 0.45),
+        'Kitchen',
+        0,
+        'fill:var(--blue);font-weight:700',
+        fs * 1.25,
+      );
   }
   const order = [...S.items].sort((a, b) => a.y - b.y);
   for (const i of order) {
@@ -80,12 +87,13 @@ function draw2(
       );
     }
   segs().forEach((q, j) => {
+    if (q.off) return;
     o += `<line x1="${q.a[0]}" y1="${q.a[1]}" x2="${q.b[0]}" y2="${q.b[1]}" stroke="${j === hl ? 'var(--blue)' : 'var(--ink)'}" stroke-width="${(j === hl ? 6 : 3.5) * k}" stroke-linecap="square" ${j === 8 ? `stroke-dasharray="${8 * k}"` : ''}/>`;
     const v = q.n[0] !== 0;
     o += tx(
       (q.a[0] + q.b[0]) / 2 - q.n[0] * 13 * k - (j === 3 || j === 5 ? 17 : 0),
       (q.a[1] + q.b[1]) / 2 - q.n[1] * 13 * k,
-      S.room[DIM[j][0]],
+      R2(q.L),
       v ? -90 : 0,
       'font-weight:700' + (j === hl ? ';fill:var(--blue)' : ''),
       fs * 1.1,
@@ -111,7 +119,7 @@ function draw2(
         'paint-order:stroke;stroke:var(--bg);stroke-width:' + 3 * k + 'px;font-weight:700',
       );
   }
-  o += tx(P[4][0] - 34 * k, P[5][1] + 26 * k, 'Vent + box', 0, 'fill:var(--mute)');
+  if (S.room.shape === 'steps') o += tx(P[4][0] - 34 * k, P[5][1] + 26 * k, 'Vent + box', 0, 'fill:var(--mute)');
   s.innerHTML = o;
 }
 {

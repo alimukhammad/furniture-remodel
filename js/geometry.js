@@ -6,8 +6,22 @@ const box = (i) => {
   return { x0: i.x - w / 2, x1: i.x + w / 2, z0: i.z - d / 2, z1: i.z + d / 2, y0: i.y, y1: i.y + i.h };
 };
 const segs = () => {
-  const P = pts(S.room);
-  return P.slice(1).map((b, i) => ({ a: P[i], b, n: [Math.sign(b[1] - P[i][1]), -Math.sign(b[0] - P[i][0])] }));
+  const r = S.room,
+    P = pts(r),
+    Q = [...P, [P[9][0], 0], [0, 0]];
+  return Q.slice(1).map((b, i) => ({
+    a: Q[i],
+    b,
+    n: [Math.sign(b[1] - Q[i][1]), -Math.sign(b[0] - Q[i][0])],
+    L: Math.hypot(b[0] - Q[i][0], b[1] - Q[i][1]),
+    off: (i === 9 && !r.wr) || (i === 10 && !r.wt) || Math.hypot(b[0] - Q[i][0], b[1] - Q[i][1]) < 0.1,
+  }));
+};
+// the wall a new mark starts on: its usual one, or the longest
+const markWall = (j) => {
+  const g = segs();
+  if (S.room.shape === 'steps' && !g[j].off) return j;
+  return g.reduce((best, s, i) => (!s.off && (best < 0 || s.L > g[best].L) ? i : best), -1);
 };
 const kpoly = () => {
   const P = pts(S.room);
@@ -94,6 +108,7 @@ function mpos(m) {
 function stick(m, x, z) {
   let d = 1e9;
   segs().forEach((g, k) => {
+    if (g.off) return;
     const dx = Math.sign(g.b[0] - g.a[0]),
       dz = Math.sign(g.b[1] - g.a[1]),
       L = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]),
@@ -126,6 +141,7 @@ function backed(i) {
     hi = ax ? b.z1 : b.x1;
   let best = null;
   for (const s of segs()) {
+    if (s.off) continue;
     if (s.n[0] !== f[0] || s.n[1] !== f[1]) continue;
     const at = ax ? s.a[0] : s.a[1];
     if (Math.abs(at - back) > 3) continue;
@@ -147,9 +163,17 @@ const wallBad = (b, P) => {
     P.some((p) => p[0] > b.x0 + e && p[0] < b.x1 - e && p[1] > b.z0 + e && p[1] < b.z1 - e)
   );
 };
+const beamLeft = () => S.room.beamX ?? pts(S.room)[4][0];
 const beamBox = () => {
   const P = pts(S.room);
-  return { x0: P[4][0], x1: P[4][0] + S.room.beamW, z0: 0, z1: P[5][1], y0: S.room.beamY, y1: S.room.H };
+  return {
+    x0: beamLeft(),
+    x1: beamLeft() + S.room.beamW,
+    z0: 0,
+    z1: S.room.shape === 'steps' ? P[5][1] : P[9][1],
+    y0: S.room.beamY,
+    y1: S.room.H,
+  };
 };
 const hit = (a, b, t = 0.6) =>
   Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0) > t &&
@@ -183,7 +207,7 @@ function checks() {
           fix: w,
         });
     }
-    if (i.type === 'fridge' && b.z1 <= r.a + 1) {
+    if (r.shape === 'steps' && i.type === 'fridge' && b.z1 <= r.a + 1) {
       const g = R2(r.b - b.x1);
       out.push(
         g >= 0
@@ -206,7 +230,7 @@ function checks() {
       });
     }
     const x8 = pts(r)[8][0];
-    if (b.x1 > x8 + 0.6 && b.z1 > P[7][1] - 5)
+    if (r.shape === 'steps' && r.ext && b.x1 > x8 + 0.6 && b.z1 > P[7][1] - 5)
       out.push({ ids: [i.id], t: i.name, m: `runs ${R2(b.x1 - x8)} cm past your ${r.h} cm mark.` });
   });
   for (const m of S.marks) {
@@ -217,6 +241,8 @@ function checks() {
       if (/window|door|switch|vent/.test(m.k)) out.push({ bad: 1, ids: [o.id], t: o.name, m: `covers ${nm}.` });
       else if (m.k === 'socket') out.push({ ids: [o.id], t: nm, m: `is behind ${o.name}.` });
     });
+    if (p.g.off)
+      out.push({ bad: 1, ids: [], mk: m.id, t: nm, m: 'is on a side that has no wall. Choose another wall.' });
     if (p.b.y1 > r.H + 0.1) out.push({ bad: 1, ids: [], mk: m.id, t: nm, m: 'is higher than the ceiling.' });
   }
   const near = (i, k) => {
@@ -311,8 +337,8 @@ function place(u) {
     u.rot = u.free ? 90 : 180;
     const l = liveBox(),
       inL = l && (/sofa|tv/.test(u.type) || (u.type === 'table' && u.h < 60)),
-      cx = inL ? (l.x0 + l.x1) / 2 : pts(r)[7][0] + 20,
-      cz = inL ? (l.z0 + l.z1) / 2 : r.a * 0.75,
+      cx = inL ? (l.x0 + l.x1) / 2 : r.shape === 'steps' ? pts(r)[7][0] + 20 : pts(r)[9][0] / 2,
+      cz = inL ? (l.z0 + l.z1) / 2 : r.a * (r.shape === 'steps' ? 0.75 : 0.45),
       q = [],
       W = bounds();
     for (let x = W.x0 + 20; x < W.x1 - 10; x += 10) for (let z = W.z0 + 20; z < W.z1 - 10; z += 10) q.push([x, z]);
@@ -325,7 +351,8 @@ function place(u) {
   } else {
     const g = segs();
     for (const m of [45, 0])
-      for (const k of [2, 7, 8, 3, 0, 5, 1, 4, 6]) {
+      for (const k of [2, 7, 8, 3, 0, 5, 1, 4, 6, 9, 10]) {
+        if (g[k].off) continue;
         const s = g[k],
           ax = s.n[0] ? 1 : 0,
           lo = Math.min(s.a[ax], s.b[ax]),
@@ -406,7 +433,7 @@ function setRoom(k, v) {
     const b = box(i);
     let m = 1e9,
       q = 0;
-    for (let p = 1; p < 8; p++) {
+    for (let p = 1; p < (S.room.wr ? 10 : 8); p++) {
       const d = Math.hypot(Math.max(b.x0 - A[p][0], 0, A[p][0] - b.x1), Math.max(b.z0 - A[p][1], 0, A[p][1] - b.z1));
       if (d < m - 0.01) {
         m = d;

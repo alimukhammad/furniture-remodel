@@ -26,9 +26,81 @@ const step = async (name, fn) => {
 
 try {
   await page.goto(url);
-  await page.waitForFunction(
-    () => document.querySelector('#stage canvas') && !document.querySelector('#save').disabled,
-  );
+  await page.waitForSelector('#stage canvas', { state: 'attached' });
+  const shot = async (name) => process.env.SHOTS && page.screenshot({ path: `${process.env.SHOTS}/${name}.png` });
+  const type = async (values) => {
+    for (const [k, v] of Object.entries(values)) await page.fill(`[data-su="${k}"]`, String(v));
+  };
+
+  await step('the planner stays closed until the room is measured', async () => {
+    assert.ok(await page.isVisible('#setup'));
+    assert.ok(await page.isDisabled('#su-go'));
+    await shot('setup-empty');
+    await type({ 'v.a': 320, 'v.h': 20, H: 270 });
+    assert.match(await page.innerText('#su-msg'), /between 60 and 1500/);
+    assert.ok(await page.isDisabled('#su-go'));
+    assert.equal(await design(), null);
+    // typed values survive a reload
+    await page.reload();
+    assert.equal(await page.inputValue('[data-su="v.a"]'), '320');
+    await type({ 'v.h': '410,5' });
+    await page.click('[data-sc=wr]');
+    await shot('setup-filled');
+    await page.click('#su-go');
+    const d = await design();
+    assert.deepEqual([d.room.a, d.room.h, d.room.H, d.room.wr], [320, 410.5, 270, true]);
+    assert.equal(d.items.length, 0);
+    await page.waitForTimeout(900);
+    await shot('room-empty');
+  });
+
+  await step('units, marks and views fit a simple room', async () => {
+    for (const [cat, k] of Object.entries({ base: 1, cook: 0, fridge: 0, wall: 1, sink: 0, tall: 0, seat: 0 })) {
+      await page.click(`[data-cat=${cat}]`);
+      await page.click(`[data-quick="${k}"]`);
+      assert.match(await page.innerText('#tip'), /Drag it/);
+    }
+    assert.equal(await page.innerText('#t-check'), 'Check');
+    await page.click('#t-marks');
+    await page.click('[data-x=addmk][data-y=window]');
+    assert.equal(await page.locator('[data-x="mk.s"] option').count(), 3);
+    for (const v of ['cook', 'sink', 'rw', 'top', 'walk', 'home']) {
+      await page.click('#vm');
+      await page.click(`[data-v3=${v}]`);
+      await page.waitForTimeout(1500);
+      await shot('simple-' + v);
+    }
+    await page.click('#v2');
+    await shot('simple-plan');
+    await page.click('#v3');
+  });
+
+  await step('a stepped room can be started, and undone', async () => {
+    const before = (await design()).items.length;
+    await page.click('#t-room');
+    await page.click('[data-x=newroom]');
+    await page.click('[data-sc=shape][data-v=step]');
+    await type({ 'v.a': 200, 'v.b': 80, 'v.c': 120, 'v.h': 300, H: 260 });
+    await page.click('[data-sc=liveSide][data-v=right]');
+    await type({ live: 300 });
+    await page.click('[data-sc=beam][data-v=yes]');
+    assert.ok(await page.isDisabled('#su-go'));
+    await type({ beamY: 230, beamW: 40, beamX: 150 });
+    await shot('setup-step');
+    await page.click('#su-go');
+    assert.equal((await design()).items.length, 0);
+    await page.waitForTimeout(1200);
+    await shot('step');
+    await page.click('#undo');
+    assert.equal((await design()).items.length, before);
+  });
+
+  await step('the example kitchen opens', async () => {
+    await page.click('#t-room');
+    await page.click('[data-x=newroom]');
+    await page.click('[data-sc=example]');
+    assert.equal((await design()).items.length, 13);
+  });
 
   await step('answers about an appliance change the plan', async () => {
     await page.click('[data-x=quest]');
@@ -84,8 +156,9 @@ try {
     const path = await file.path();
     const count = JSON.parse(await readFile(path, 'utf8')).design.items.length;
     await page.click('#sx');
-    await page.click('#t-check');
-    await page.click('[data-act=reset]');
+    await page.click('#t-room');
+    await page.click('[data-x=newroom]');
+    await page.click('[data-sc=example]');
     assert.notEqual((await design()).items.length, count);
     await page.click('#save');
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-x=imp]')]);

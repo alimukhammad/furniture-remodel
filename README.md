@@ -4,6 +4,7 @@ A web app for planning a kitchen with real measurements, in 3D and from above. I
 
 ## What it does
 
+- **Your room first.** Enter your wall lengths and ceiling height, and start with an empty room of that size.
 - **3D and plan view.** Turn, zoom, slide, jump to set views or walk around inside at eye level.
 - **Units.** Ten categories of kitchen units and a living room category. Change size, fronts, number of drawers and doors, handles and colour.
 - **Appliance questions.** Enter the real sizes of your fridge, cooker, sink and more.
@@ -30,9 +31,13 @@ Then open http://localhost:8080. Any static file server works too. Opening `inde
 
 The site will be public. For a private repository, GitHub Pages needs a paid plan.
 
-## Change the starting room
+## Starting a room
 
-The wall lengths are at the top of `js/data.js`, in `DIM`, in centimetres. The ceiling and beam are in `room0`, and the starting units are in `layout`. All of them can also be changed in the app.
+The planner opens with a short form and stays closed until every required measurement is filled in. It then shows an empty room of that size.
+
+There are three room shapes: straight walls, one step or column, and several steps. Steps always start from the left wall, so a room with its step on the right has to be entered mirrored. Shapes are listed in `SHAPES` in `js/data.js`. The form also offers a finished example kitchen, which is built by `layout` in the same file.
+
+A new room can be started later from the **Room** tab, and **Undo** brings the previous design back.
 
 ## Files
 
@@ -45,6 +50,7 @@ The wall lengths are at the top of `js/data.js`, in `DIM`, in centimetres. The c
 | `js/camera.js`                                                        | 3D movement, touch, mouse and keyboard             |
 | `js/plan.js`                                                          | Plan view                                          |
 | `js/panel.js`, `prices.js`, `marks.js`, `appliances.js`, `designs.js` | One file for each part of the side panel           |
+| `js/setup.js`                                                         | Room measurements at the start                     |
 | `js/app.js`                                                           | Buttons, fields and start-up                       |
 | `sw.js`                                                               | Offline support                                    |
 

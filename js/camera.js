@@ -17,7 +17,7 @@ const clampV = () => {
     V.x = Math.min(b.x1 + 40, Math.max(b.x0 - 40, V.x));
     V.z = Math.min(b.z1 + 40, Math.max(b.z0 - 40, V.z));
     V.y = Math.min(270, Math.max(0, V.y));
-    V.r = Math.min(2400, Math.max(130, V.r));
+    V.r = Math.min(5000, Math.max(130, V.r));
     V.ph = Math.min(LOW + Math.max(0.08, 0.1 + Math.atan((S.room.H - V.y - V.r * 0.07) / V.r)), Math.max(0.03, V.ph));
   }
 };
@@ -52,14 +52,26 @@ function home(now) {
   const P = pts(S.room),
     lv = liveBox(),
     a = G.cam.aspect || 1;
-  glide({
-    x: P[7][0] * (lv ? 0.95 : 0.72),
-    y: lv ? 70 : 95,
-    z: P[7][1] * (lv ? 0.55 : 0.62),
-    th: 2.28,
-    ph: 0.86,
-    r: (a < 1 ? 860 / Math.sqrt(a) : a < 1.6 ? 890 : 800) * (lv ? 1.22 : 1),
-  });
+  if (S.room.shape !== 'steps') {
+    const b = bounds(),
+      size = Math.hypot(b.x1 - b.x0, b.z1 - b.z0);
+    glide({
+      x: (b.x0 + b.x1) / 2,
+      y: S.room.H * 0.4,
+      z: (b.z0 + b.z1) / 2,
+      th: 2.28,
+      ph: 0.86,
+      r: fitR(size * 1.05, size * 0.62 + S.room.H * 0.85) * 1.2,
+    });
+  } else
+    glide({
+      x: P[7][0] * (lv ? 0.95 : 0.72),
+      y: lv ? 70 : 95,
+      z: P[7][1] * (lv ? 0.55 : 0.62),
+      th: 2.28,
+      ph: 0.86,
+      r: (a < 1 ? 860 / Math.sqrt(a) : a < 1.6 ? 890 : 800) * (lv ? 1.22 : 1),
+    });
   if (now === 1) {
     G.t.set(V.x, V.y, V.z);
     G.th = V.th;
@@ -195,6 +207,11 @@ function frame(now) {
   G.cam.position.set(G.t.x + G.r * q * Math.sin(G.th), G.t.y + G.r * Math.cos(an), G.t.z + G.r * q * Math.cos(G.th));
   G.cam.lookAt(G.t);
   if (G.ph > an) G.cam.rotateX(G.ph - an);
+  // hide the top edge of walls seen from behind, as the walls themselves are
+  for (const o of G.root.children) {
+    const c = o.userData.cap;
+    if (c) o.visible = (G.cam.position.x - c[0]) * c[2] + (G.cam.position.z - c[1]) * c[3] > 0;
+  }
   G.rn.render(G.sc, G.cam);
   if (moving) paint();
   else tPrev = 0;
@@ -209,6 +226,25 @@ const VIEWS = {
   unit: 'Selected unit',
   walk: 'Walk inside',
 };
+// the views that make sense for this room
+function viewList() {
+  const r = S.room,
+    v = { ...VIEWS };
+  if (r.shape !== 'steps') {
+    v.cook = 'Bottom wall';
+    v.sink = 'Left wall';
+    delete v.fridge;
+  }
+  if (!cur()) delete v.unit;
+  if (!liveBox()) delete v.live;
+  const { walk: w, ...rest } = v;
+  return {
+    ...rest,
+    ...(r.shape !== 'steps' && r.wr ? { rw: 'Right wall' } : {}),
+    ...(r.shape !== 'steps' && r.wt ? { tw: 'Top wall' } : {}),
+    walk: w,
+  };
+}
 function show(k) {
   $('vmenu').hidden = true;
   $('vm').setAttribute('aria-expanded', 'false');
@@ -217,8 +253,9 @@ function show(k) {
   if (k === 'walk') {
     if (walk) return home();
     const P = pts(S.room),
-      X = P[6][0] + 95,
-      Z = S.room.a * 0.65;
+      own = S.room.shape === 'steps',
+      X = own ? P[6][0] + 95 : (P[6][0] + P[9][0]) / 2,
+      Z = S.room.a * (own ? 0.65 : 0.3);
     let best = null,
       W = bounds();
     for (let x = W.x0 + 20; x < W.x1; x += 15)
@@ -229,7 +266,7 @@ function show(k) {
         }
     if (!best) return;
     setWalk(true);
-    const a = P[5];
+    const a = own ? P[5] : [P[7][0] + (P[9][0] - P[7][0]) * 0.4, P[7][1]];
     return glide(
       { x: best[0], y: 160, z: best[1], r: 1, ph: 1.72 - 0.3, th: Math.atan2(best[0] - a[0], best[1] - a[1]) },
       4,
@@ -241,8 +278,16 @@ function show(k) {
     B = bounds(),
     l = liveBox(),
     f = (w, h) => fitR(w, h) * 1.12;
-  if (k === 'cook') glide({ x: P[7][0] + 90, y: 110, z: P[7][1] - 30, th: Math.PI, ph: 1.25, r: f(230, 250) });
-  if (k === 'sink')
+  if (r.shape !== 'steps') {
+    const W = P[9][0],
+      Z = P[9][1],
+      wide = (n) => f(Math.min(n, 420), 260);
+    if (k === 'cook') glide({ x: (P[7][0] + W) / 2, y: 110, z: Z - 30, th: Math.PI, ph: 1.25, r: wide(W - P[7][0]) });
+    if (k === 'sink') glide({ x: 30, y: 110, z: r.a / 2, th: Math.PI / 2, ph: 1.25, r: wide(r.a) });
+    if (k === 'rw') glide({ x: W - 30, y: 110, z: Z / 2, th: -Math.PI / 2, ph: 1.25, r: wide(Z) });
+    if (k === 'tw') glide({ x: W / 2, y: 110, z: 30, th: 0, ph: 1.25, r: wide(W) });
+  } else if (k === 'cook') glide({ x: P[7][0] + 90, y: 110, z: P[7][1] - 30, th: Math.PI, ph: 1.25, r: f(230, 250) });
+  if (r.shape === 'steps' && k === 'sink')
     glide({
       x: P[4][0] + 20,
       y: 110,
@@ -287,8 +332,7 @@ function look(i) {
 $('vm').onclick = () => {
   const m = $('vmenu'),
     o = m.hidden;
-  m.innerHTML = Object.entries(VIEWS)
-    .filter(([k]) => (k !== 'unit' || cur()) && (k !== 'live' || liveBox()))
+  m.innerHTML = Object.entries(viewList())
     .map(([k, l]) => `<button data-v3="${k}">${k === 'walk' && walk ? 'Stop walking' : l}</button>`)
     .join('');
   m.hidden = !o;

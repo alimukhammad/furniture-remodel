@@ -213,8 +213,36 @@ const DIM = [
   ['f', 'Vent box, front', 68.5],
   ['g', 'Step before cooker wall', 64],
   ['h', 'Cooker wall, measured part', 141],
-  ['ext', 'Cooker wall beyond 141 (dashed)', 80],
+  ['ext', 'Cooker wall, dashed part', 80],
 ];
+// room shapes: which of the walls above are used, their names and a typical length for the drawing
+const SHAPES = {
+  rect: {
+    name: 'Straight walls',
+    walls: [
+      ['a', 'Left wall', 300],
+      ['h', 'Bottom wall', 400],
+    ],
+  },
+  step: {
+    name: 'One step or column',
+    walls: [
+      ['a', 'Left wall', 200],
+      ['b', 'Step, across', 70],
+      ['c', 'Step, down', 100],
+      ['h', 'Bottom wall', 300],
+    ],
+  },
+  steps: { name: 'Several steps', walls: DIM.map((d) => [d[0], d[1], d[2]]) },
+};
+const shapeWalls = () => SHAPES[S.room.shape].walls;
+// wall number (0-10) to its name; 9 and 10 are the right and top sides
+const wallName = (j) =>
+  j === 9
+    ? 'Right wall'
+    : j === 10
+      ? 'Top wall'
+      : (shapeWalls().find((w) => w[0] === DIM[j][0]) || DIM[j])[1].replace(', measured part', '');
 const room0 = () => ({
   ...Object.fromEntries(DIM.map((d) => [d[0], d[2]])),
   H: 292.5,
@@ -248,10 +276,14 @@ const str = (v, l = 80) => (typeof v === 'string' ? v.slice(0, l) : ''),
   fin = (v, d, a, b) => (Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 function norm(s) {
   const r = s.room;
+  if (!SHAPES[r.shape]) r.shape = 'steps';
+  if (r.beamX !== undefined && !Number.isFinite(r.beamX)) delete r.beamX;
   r.gap = fin(r.gap, 22, 0, 200);
   if (!SIDE[r.gapSide]) r.gapSide = 'right';
   r.live = fin(r.live, 250, 50, 900);
   if (!LIV[r.liveSide]) r.liveSide = 'right';
+  r.wr = r.wr === true && r.liveSide !== 'right';
+  r.wt = r.wt === true && r.liveSide !== 'top';
   s.marks = (Array.isArray(s.marks) ? s.marks : [])
     .filter(
       (m) =>
@@ -259,7 +291,7 @@ function norm(s) {
         MARK[m.k] &&
         Number.isInteger(m.s) &&
         m.s >= 0 &&
-        m.s < 9 &&
+        m.s < 11 &&
         ['id', 't', 'y', 'w', 'h'].every((k) => Number.isFinite(m[k])),
     )
     .map((m) => ({ ...m, name: str(m.name) }));
@@ -340,10 +372,20 @@ let S,
   U = [],
   D = [],
   hl = -1;
+// the example kitchen
 const fresh = () => {
   const room = room0();
   return { v: 1, room, top: 'white', floor: 'dark', items: layout(room) };
 };
+const emptyDesign = (room) => ({
+  v: 1,
+  room: { gap: 0, ...room },
+  top: 'white',
+  floor: 'oak',
+  items: [],
+  marks: [],
+  cur: S && S.cur ? S.cur : 'UZS',
+});
 const ok = (s) =>
   s &&
   s.v === 1 &&
@@ -362,6 +404,7 @@ const use = (s) => {
 };
 const cur = () => S.items.find((i) => i.id === sel);
 function save() {
+  if (!started) return;
   try {
     localStorage.setItem(KEY, last);
   } catch {}

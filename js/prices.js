@@ -126,7 +126,11 @@ function priceLive() {
   $('p-tot').textContent = money(p.total);
   $('p-sub').textContent = [
     p.bad ? 'Fix the outlined field: that sum could not be read.' : '',
-    p.miss ? `${p.miss} of ${S.items.length} units have no price yet.` : 'All units have a price.',
+    p.miss
+      ? `${p.miss} of ${S.items.length} units have no price yet.`
+      : S.items.length
+        ? 'All units have a price.'
+        : 'No units yet.',
     b ? (b >= p.total ? `${money(b - p.total)} left in your budget.` : `${money(p.total - b)} over your budget.`) : '',
   ]
     .filter(Boolean)
