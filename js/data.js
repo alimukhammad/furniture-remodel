@@ -206,13 +206,13 @@ const cnt = {
 };
 const DIM = [
   ['a', 'Side recess, back wall', 210],
-  ['b', 'Recess depth (fridge side)', 108.5],
+  ['b', 'Recess depth', 108.5],
   ['c', 'Wall beside the recess', 154.5],
   ['d', 'Corner niche wall', 81],
   ['e', 'Vent box, short side', 55],
   ['f', 'Vent box, front', 68.5],
   ['g', 'Step before cooker wall', 64],
-  ['h', 'Cooker wall, measured part', 141],
+  ['h', 'Cooker wall, measured', 141],
   ['ext', 'Cooker wall, dashed part', 80],
 ];
 // room shapes: which of the walls above are used, their names and a typical length for the drawing
@@ -242,7 +242,7 @@ const wallName = (j) =>
     ? 'Right wall'
     : j === 10
       ? 'Top wall'
-      : (shapeWalls().find((w) => w[0] === DIM[j][0]) || DIM[j])[1].replace(', measured part', '');
+      : (shapeWalls().find((w) => w[0] === DIM[j][0]) || DIM[j])[1].replace(', measured', '');
 const room0 = () => ({
   ...Object.fromEntries(DIM.map((d) => [d[0], d[2]])),
   H: 292.5,
@@ -254,7 +254,7 @@ const MARK = {
   water: ['Water pipe', '#1f7fd1', 0, 0, 50, 4],
   drain: ['Drain', '#7a5a3c', 0, 0, 30, 4],
   gas: ['Gas pipe', '#d9a900', 0, 0, 60, 7],
-  elec: ['Cooker power point', '#c8321f', 0, 0, 40, 7],
+  elec: ['Cooker power', '#c8321f', 0, 0, 40, 7],
   socket: ['Socket', '#2a2a2b', 0, 0, 110, 7],
   switch: ['Light switch', '#7b7f86', 0, 0, 100, 0],
   vent: ['Air vent', '#4f7780', 15, 15, 230, 3],
@@ -375,8 +375,10 @@ let S,
 // the example kitchen
 const fresh = () => {
   const room = room0();
-  return { v: 1, room, top: 'white', floor: 'dark', items: layout(room) };
+  return { v: 1, demo: true, room, top: 'white', floor: 'dark', items: layout(room) };
 };
+// still the demo room, also in designs saved before the demo had its own flag
+const isDemo = () => S.demo === true || (S.room.shape === 'steps' && DIM.every((d) => S.room[d[0]] === d[2]));
 const emptyDesign = (room) => ({
   v: 1,
   room: { gap: 0, ...room },
@@ -404,7 +406,6 @@ const use = (s) => {
 };
 const cur = () => S.items.find((i) => i.id === sel);
 function save() {
-  if (!started) return;
   try {
     localStorage.setItem(KEY, last);
   } catch {}

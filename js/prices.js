@@ -88,7 +88,7 @@ const inp = (x, v, ph = '', al = '') =>
 const nx = (x, l, v) =>
   `<label>${l}<span class="num"><button data-x="step" data-y="${x}" data-by="-1" aria-label="${l} less">−</button><input data-x="${x}" data-num="1" type="number" inputmode="decimal" step="any" value="${R2(v)}"><button data-x="step" data-y="${x}" data-by="1" aria-label="${l} more">+</button></span></label>`;
 const segx = (x, o, v) =>
-  `<div class="row">${Object.entries(o)
+  `<div class="row${cols(o)}">${Object.entries(o)
     .map(
       ([a, l]) =>
         `<button data-x="${x}" data-y="${a}" class="${a === v ? 'on' : ''}" aria-pressed="${a === v}">${l}</button>`,

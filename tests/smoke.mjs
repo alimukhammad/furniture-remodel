@@ -32,7 +32,20 @@ try {
     for (const [k, v] of Object.entries(values)) await page.fill(`[data-su="${k}"]`, String(v));
   };
 
-  await step('the planner stays closed until the room is measured', async () => {
+  await step('the first page is the demo kitchen', async () => {
+    assert.ok(!(await page.isVisible('#setup')));
+    assert.equal(await page.locator('[data-pick]').count(), 13);
+    assert.ok(await page.isVisible('#own'));
+    assert.match(await page.innerText('#tip'), /demo kitchen/);
+    await page.waitForTimeout(500);
+    await shot('demo');
+    await page.click('#own');
+    await page.click('#su-cancel');
+    assert.ok(await page.isVisible('#own'));
+  });
+
+  await step('an own room needs its measurements first', async () => {
+    await page.click('#own');
     assert.ok(await page.isVisible('#setup'));
     assert.ok(await page.isDisabled('#su-go'));
     await shot('setup-empty');
@@ -42,6 +55,7 @@ try {
     assert.equal(await design(), null);
     // typed values survive a reload
     await page.reload();
+    await page.click('#own');
     assert.equal(await page.inputValue('[data-su="v.a"]'), '320');
     await type({ 'v.h': '410,5' });
     await page.click('[data-sc=wr]');
@@ -50,6 +64,11 @@ try {
     const d = await design();
     assert.deepEqual([d.room.a, d.room.h, d.room.H, d.room.wr], [320, 410.5, 270, true]);
     assert.equal(d.items.length, 0);
+    assert.ok(!(await page.isVisible('#own')));
+    await page.click('#undo');
+    assert.ok(await page.isVisible('#own'));
+    await page.click('#redo');
+    assert.equal((await design()).items.length, 0);
     await page.waitForTimeout(900);
     await shot('room-empty');
   });
@@ -77,8 +96,7 @@ try {
 
   await step('a stepped room can be started, and undone', async () => {
     const before = (await design()).items.length;
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+    await page.click('#new');
     await page.click('[data-sc=shape][data-v=step]');
     await type({ 'v.a': 200, 'v.b': 80, 'v.c': 120, 'v.h': 300, H: 260 });
     await page.click('[data-sc=liveSide][data-v=right]');
@@ -95,9 +113,8 @@ try {
     assert.equal((await design()).items.length, before);
   });
 
-  await step('the example kitchen opens', async () => {
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+  await step('the demo kitchen can be opened again', async () => {
+    await page.click('#new');
     await page.click('[data-sc=example]');
     assert.equal((await design()).items.length, 13);
   });
@@ -156,8 +173,7 @@ try {
     const path = await file.path();
     const count = JSON.parse(await readFile(path, 'utf8')).design.items.length;
     await page.click('#sx');
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+    await page.click('#new');
     await page.click('[data-sc=example]');
     assert.notEqual((await design()).items.length, count);
     await page.click('#save');

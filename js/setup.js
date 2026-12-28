@@ -1,4 +1,4 @@
-/* ---------- room setup: the planner opens only once the room has been measured ---------- */
+/* ---------- room setup: measurements for the person's own room ---------- */
 const SETUP_KEY = KEY + '-setup';
 const newSetup = () => ({
   shape: 'rect',
@@ -14,7 +14,6 @@ const newSetup = () => ({
   live: '',
 });
 let SU = newSetup(),
-  started = false,
   setupMsg = '';
 const setupNumber = (v) => {
   const t = String(v ?? '')
@@ -95,7 +94,7 @@ function setupDrawing() {
 const setupInput = ([path, label, , , optional]) =>
   `<label class="b" for="su-${path}">${label}${optional ? ' (optional)' : ''}<input class="txt" id="su-${path}" data-su="${path}" inputmode="decimal" autocomplete="off" placeholder="cm" value="${esc(setupGet(path) ?? '')}"></label>`;
 const setupChoice = (key, options, value) =>
-  `<div class="row">${Object.entries(options)
+  `<div class="row${cols(options)}">${Object.entries(options)
     .map(
       ([k, l]) =>
         `<button data-sc="${key}" data-v="${k}" class="${k === value ? 'on' : ''}" aria-pressed="${k === value}">${l}</button>`,
@@ -113,14 +112,13 @@ function setupRender() {
     <h2>Living room in the same space?</h2>${setupChoice('liveSide', { none: 'No', right: 'Yes, on the right', top: 'Yes, at the top' }, SU.liveSide)}<div class="f">${of(([p]) => p === 'live')}</div>
     <h2>Beam under the ceiling?</h2>${setupChoice('beam', { no: 'No', yes: 'Yes' }, SU.beam ? 'yes' : 'no')}<div class="f">${of(([p]) => p.startsWith('beam'))}</div>
     <div id="su-saved"></div></div>`;
-  $('su-cancel').hidden = !started;
   setupSaved();
   setupUpdate();
 }
 function setupSaved() {
   const e = $('su-saved');
   if (e)
-    e.innerHTML = `<h2>Already have a design?</h2><div class="row">${list.map((d) => `<button data-x="open" data-y="${esc(d.id)}">${esc(d.name || 'Untitled')}</button>`).join('')}<button data-x="imp">Open design file</button><button data-sc="example">See an example kitchen</button></div>`;
+    e.innerHTML = `<h2>Already have a design?</h2><div class="row">${list.map((d) => `<button data-x="open" data-y="${esc(d.id)}">${esc(d.name || 'Untitled')}</button>`).join('')}<button data-x="imp">Open design file</button><button data-sc="example">Go to the demo kitchen</button></div>`;
 }
 function setupUpdate() {
   const s = setupState(),
@@ -144,8 +142,7 @@ function setupUpdate() {
     localStorage.setItem(SETUP_KEY, JSON.stringify(SU));
   } catch {}
 }
-function openSetup(keep) {
-  if (!keep) SU = newSetup();
+function openSetup() {
   setupMsg = '';
   closeSheet();
   $('setup').hidden = false;
@@ -157,16 +154,10 @@ function endSetup() {
   if ($('setup').hidden) return;
   $('setup').hidden = true;
   for (const e of document.querySelectorAll('header,#wrap,aside')) e.inert = false;
-  if (!started) {
-    started = true;
-    U = [];
-    D = [];
-  }
+  SU = newSetup();
   try {
     localStorage.removeItem(SETUP_KEY);
   } catch {}
-  save();
-  btns();
 }
 // show a new design in the planner; Undo brings back the one before it
 function begin(design, message) {
@@ -220,7 +211,7 @@ $('setup').addEventListener('click', (e) => {
   if (b.id === 'su-cancel') return endSetup();
   if (b.dataset.x) return act(b.dataset.x, b.dataset.y, b);
   if (!k) return;
-  if (k === 'example') return begin(fresh(), 'This is an example. Start your own room from the Room tab.');
+  if (k === 'example') return begin(fresh(), '');
   if (k === 'wr') {
     SU.wr = !SU.wr;
     if (SU.wr && SU.liveSide === 'right') SU.liveSide = 'none';
