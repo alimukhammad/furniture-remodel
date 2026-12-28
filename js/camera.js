@@ -378,19 +378,22 @@ for (const b of $('pad').children) {
   };
 }
 function hint() {
+  $('own').hidden = !isDemo();
   $('tip').textContent = note
     ? note
-    : view === 2 || !G
-      ? 'Drag a unit or mark to move it, or the empty area to look around.'
-      : walk
-        ? 'Drag down to look up, sideways to look around. Hold the arrows to walk.'
-        : sel
-          ? 'Drag the outlined unit to move it. Drag elsewhere to turn the view.'
-          : panMode
-            ? 'Drag to slide the view. Two fingers turn and zoom.'
-            : matchMedia('(pointer:fine)').matches
-              ? 'Drag to turn, scroll to zoom, right-drag to slide. Keep dragging up to look up.'
-              : 'Drag to turn, pinch to zoom, two fingers to slide. Keep dragging up to look up.';
+    : isDemo() && !sel && !walk && view === 3 && G
+      ? 'This is a demo kitchen. Drag to look around, or create your own room.'
+      : view === 2 || !G
+        ? 'Drag a unit or mark to move it, or the empty area to look around.'
+        : walk
+          ? 'Drag down to look up, sideways to look around. Hold the arrows to walk.'
+          : sel
+            ? 'Drag the outlined unit to move it. Drag elsewhere to turn the view.'
+            : panMode
+              ? 'Drag to slide the view. Two fingers turn and zoom.'
+              : matchMedia('(pointer:fine)').matches
+                ? 'Drag to turn, scroll to zoom, right-drag to slide. Keep dragging up to look up.'
+                : 'Drag to turn, pinch to zoom, two fingers to slide. Keep dragging up to look up.';
 }
 function size() {
   if (!G) return;

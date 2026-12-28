@@ -375,8 +375,10 @@ let S,
 // the example kitchen
 const fresh = () => {
   const room = room0();
-  return { v: 1, room, top: 'white', floor: 'dark', items: layout(room) };
+  return { v: 1, demo: true, room, top: 'white', floor: 'dark', items: layout(room) };
 };
+// still the demo room, also in designs saved before the demo had its own flag
+const isDemo = () => S.demo === true || (S.room.shape === 'steps' && DIM.every((d) => S.room[d[0]] === d[2]));
 const emptyDesign = (room) => ({
   v: 1,
   room: { gap: 0, ...room },
@@ -404,7 +406,6 @@ const use = (s) => {
 };
 const cur = () => S.items.find((i) => i.id === sel);
 function save() {
-  if (!started) return;
   try {
     localStorage.setItem(KEY, last);
   } catch {}

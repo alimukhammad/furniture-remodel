@@ -611,7 +611,7 @@ for (const P1 of [P0, $('sheet')]) {
   });
 }
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && !$('setup').hidden) return started && endSetup();
+  if (e.key === 'Escape' && !$('setup').hidden) return endSetup();
   if (e.key === 'Escape' && !$('sheet').hidden) cat && draft ? ((draft = null), sheet(1)) : closeSheet();
 });
 for (const t of TABS)
@@ -633,6 +633,7 @@ const setV = (v) => {
   if (G) G.cv.style.display = v === 3 ? '' : 'none';
   live();
 };
+$('own').onclick = () => openSetup();
 $('v3').onclick = () => setV(3);
 $('v2').onclick = () => setV(2);
 function start(d) {
@@ -641,24 +642,8 @@ function start(d) {
     try {
       s = JSON.parse(localStorage.getItem(KEY));
     } catch {}
-  // no design yet: hold the planner behind the room setup
-  started = ok(s);
-  if (!started)
-    s = emptyDesign({
-      ...room0(),
-      a: 300,
-      b: 0,
-      c: 0,
-      d: 0,
-      e: 0,
-      f: 0,
-      g: 0,
-      h: 400,
-      ext: 0,
-      shape: 'rect',
-      beam: false,
-      liveSide: 'none',
-    });
+  // no design yet: show the demo kitchen
+  if (!ok(s)) s = fresh();
   use(s);
   last = JSON.stringify(S);
   if (d && d.S) {
@@ -678,14 +663,13 @@ function start(d) {
   setV(G ? 3 : 2);
   all();
   if (cat) sheet(1);
-  if (!started || (d && d.setup)) {
-    try {
-      const saved = (d && d.setup) || JSON.parse(localStorage.getItem(SETUP_KEY));
-      if (saved && SHAPES[saved.shape]) SU = { ...newSetup(), ...saved, v: { ...saved.v } };
-      if (!LIV[SU.liveSide]) SU.liveSide = 'none';
-    } catch {}
-    openSetup(true);
-  }
+  // measurements typed earlier but not used yet
+  try {
+    const typed = (d && d.setup) || JSON.parse(localStorage.getItem(SETUP_KEY));
+    if (typed && SHAPES[typed.shape]) SU = { ...newSetup(), ...typed, v: { ...typed.v } };
+    if (!LIV[SU.liveSide]) SU.liveSide = 'none';
+  } catch {}
+  if (d && d.setup) openSetup();
 }
 const useC = (k) =>
   Promise.race([
@@ -731,7 +715,7 @@ useC('db').then((v) => {
 });
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({
-  S: started ? S : null,
+  S,
   sel,
   tab,
   cat,

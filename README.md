@@ -4,7 +4,7 @@ A web app for planning a kitchen with real measurements, in 3D and from above. I
 
 ## What it does
 
-- **Your room first.** Enter your wall lengths and ceiling height, and start with an empty room of that size.
+- **Demo and your own room.** Try the demo kitchen, then enter your wall lengths and ceiling height to start with an empty room of that size.
 - **3D and plan view.** Turn, zoom, slide, jump to set views or walk around inside at eye level.
 - **Units.** Ten categories of kitchen units and a living room category. Change size, fronts, number of drawers and doors, handles and colour.
 - **Appliance questions.** Enter the real sizes of your fridge, cooker, sink and more.
@@ -33,11 +33,11 @@ The site will be public. For a private repository, GitHub Pages needs a paid pla
 
 ## Starting a room
 
-The planner opens with a short form and stays closed until every required measurement is filled in. It then shows an empty room of that size.
+The planner opens with a demo kitchen that can be tried and changed freely. **Create your own room** opens a short form, and once every required measurement is filled in it shows an empty room of that size.
 
-There are three room shapes: straight walls, one step or column, and several steps. Steps always start from the left wall, so a room with its step on the right has to be entered mirrored. Shapes are listed in `SHAPES` in `js/data.js`. The form also offers a finished example kitchen, which is built by `layout` in the same file.
+There are three room shapes: straight walls, one step or column, and several steps. Steps always start from the left wall, so a room with its step on the right has to be entered mirrored. Shapes are listed in `SHAPES` in `js/data.js`. The demo kitchen is built by `layout` in the same file.
 
-A new room can be started later from the **Room** tab, and **Undo** brings the previous design back.
+A new room can also be started from the **Room** tab, and **Undo** brings the previous design back.
 
 ## Files
 
