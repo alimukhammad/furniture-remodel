@@ -16,7 +16,7 @@ function marksPanel() {
   }
   return (
     h +
-    `<h2>Add a mark</h2><p>Show where your pipes, power and openings are, so units don’t block them.</p><div class="row">${Object.entries(
+    `<h2>Add a mark</h2><p>Show where your pipes, power and openings are, so units don’t block them.</p><div class="row marks">${Object.entries(
       MARK,
     )
       .map(

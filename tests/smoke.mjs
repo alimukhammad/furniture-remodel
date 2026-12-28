@@ -96,8 +96,7 @@ try {
 
   await step('a stepped room can be started, and undone', async () => {
     const before = (await design()).items.length;
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+    await page.click('#new');
     await page.click('[data-sc=shape][data-v=step]');
     await type({ 'v.a': 200, 'v.b': 80, 'v.c': 120, 'v.h': 300, H: 260 });
     await page.click('[data-sc=liveSide][data-v=right]');
@@ -115,8 +114,7 @@ try {
   });
 
   await step('the demo kitchen can be opened again', async () => {
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+    await page.click('#new');
     await page.click('[data-sc=example]');
     assert.equal((await design()).items.length, 13);
   });
@@ -175,8 +173,7 @@ try {
     const path = await file.path();
     const count = JSON.parse(await readFile(path, 'utf8')).design.items.length;
     await page.click('#sx');
-    await page.click('#t-room');
-    await page.click('[data-x=newroom]');
+    await page.click('#new');
     await page.click('[data-sc=example]');
     assert.notEqual((await design()).items.length, count);
     await page.click('#save');

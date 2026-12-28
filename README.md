@@ -2,6 +2,8 @@
 
 A web app for planning a kitchen with real measurements, in 3D and from above. It runs entirely in the browser: no account, server or build step.
 
+![The demo kitchen in 3D, with the panel for adding units on the right](docs/planner.png)
+
 ## What it does
 
 - **Demo and your own room.** Try the demo kitchen, then enter your wall lengths and ceiling height to start with an empty room of that size.
@@ -37,7 +39,7 @@ The planner opens with a demo kitchen that can be tried and changed freely. **Cr
 
 There are three room shapes: straight walls, one step or column, and several steps. Steps always start from the left wall, so a room with its step on the right has to be entered mirrored. Shapes are listed in `SHAPES` in `js/data.js`. The demo kitchen is built by `layout` in the same file.
 
-A new room can also be started from the **Room** tab, and **Undo** brings the previous design back.
+A new room can also be started with **Start new room** at the top, and **Undo** brings the previous design back.
 
 ## Files
 

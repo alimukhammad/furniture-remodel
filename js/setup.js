@@ -94,7 +94,7 @@ function setupDrawing() {
 const setupInput = ([path, label, , , optional]) =>
   `<label class="b" for="su-${path}">${label}${optional ? ' (optional)' : ''}<input class="txt" id="su-${path}" data-su="${path}" inputmode="decimal" autocomplete="off" placeholder="cm" value="${esc(setupGet(path) ?? '')}"></label>`;
 const setupChoice = (key, options, value) =>
-  `<div class="row">${Object.entries(options)
+  `<div class="row${cols(options)}">${Object.entries(options)
     .map(
       ([k, l]) =>
         `<button data-sc="${key}" data-v="${k}" class="${k === value ? 'on' : ''}" aria-pressed="${k === value}">${l}</button>`,

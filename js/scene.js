@@ -447,7 +447,7 @@ function shot(u, W = 240, H = 240) {
     G.c2.updateProjectionMatrix();
     const v = new T.Vector3(0.62, 0.5, 1)
       .normalize()
-      .multiplyScalar((z / Math.sin((12 * Math.PI) / 180) / Math.min(1, A)) * 0.94);
+      .multiplyScalar((z / Math.sin((12 * Math.PI) / 180) / Math.min(1, A)) * 1.02);
     G.c2.position.copy(c).add(v);
     G.c2.lookAt(c);
     G.r2.render(G.s2, G.c2);
