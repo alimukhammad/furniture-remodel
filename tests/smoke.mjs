@@ -44,6 +44,20 @@ try {
     assert.ok(await page.isVisible('#own'));
   });
 
+  await step('a unit under the mouse is named', async () => {
+    const b = await page.locator('#stage canvas').boundingBox();
+    let name = '';
+    for (let x = 0.3; x < 0.7 && !name; x += 0.05) {
+      await page.mouse.move(b.x + b.width * x, b.y + b.height * 0.5);
+      await page.waitForTimeout(250);
+      if (await page.isVisible('#hov')) name = await page.innerText('#hov');
+    }
+    assert.match(name, /\d+ × \d+.* cm/);
+    await page.mouse.move(5, 5);
+    await page.waitForTimeout(100);
+    assert.ok(!(await page.isVisible('#hov')));
+  });
+
   await step('an own room needs its measurements first', async () => {
     await page.click('#own');
     assert.ok(await page.isVisible('#setup'));

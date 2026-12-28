@@ -425,6 +425,7 @@ function btns() {
   $('undo').disabled = !U.length;
   $('redo').disabled = !D.length;
   $('save').textContent = saved() ? 'Saved' : 'Save';
+  $('save').classList.toggle('done', !!saved());
 }
 const step = (a, b) => {
   if (!a.length) return;

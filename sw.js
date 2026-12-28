@@ -1,5 +1,5 @@
 // Offline support: use the network when there is one, and the saved copy when there is not.
-const CACHE = 'kitchen-planner-4';
+const CACHE = 'kitchen-planner-5';
 const FILES = [
   './',
   'index.html',

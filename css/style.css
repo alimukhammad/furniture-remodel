@@ -1054,3 +1054,443 @@ th + th {
 #panel > button {
   margin-bottom: 10px;
 }
+
+/* ---------- look: colour, depth and states ----------
+   Blue means "act here" or "chosen", red "needs fixing or removes", green "fine".
+   Depth: page, then cards and buttons (s1), then anything lifted by the mouse (s2), then floating panels (s3). */
+:root {
+  --bg: light-dark(#ffffff, #211d1a);
+  --page: light-dark(#f3f0ec, #191614);
+  --soft: light-dark(#ffffff, #2d2824);
+  --line: light-dark(#dcd6ce, #473f39);
+  --stage: light-dark(#cbd3d6, #2c3234);
+  --blue: light-dark(#1747c4, #8fb0ff);
+  --blue2: light-dark(#0f3598, #b3caff);
+  --tint: light-dark(#e8eeff, #29344f);
+  --red-tint: light-dark(#fdecea, #45241f);
+  --good: light-dark(#1c7044, #7fd3a3);
+  --good-tint: light-dark(#e4f4ea, #1d3a2a);
+  --s1: 0 1px 2px light-dark(#3a2a1c1f, #0006), 0 1px 1px light-dark(#3a2a1c0d, #0003);
+  --s2: 0 4px 12px light-dark(#3a2a1c2b, #0009), 0 1px 3px light-dark(#3a2a1c1a, #0006);
+  --s3: 0 12px 32px light-dark(#3a2a1c3b, #000b), 0 2px 8px light-dark(#3a2a1c1f, #0008);
+  --lift: 140ms ease-out;
+}
+aside,
+#panel,
+#sheet,
+#setup,
+#sb,
+#su-body {
+  background: var(--page);
+}
+header,
+nav,
+#sh,
+#sf,
+#su-head,
+#su-foot,
+#tip {
+  background: var(--bg);
+}
+header {
+  position: relative;
+  z-index: 4;
+  box-shadow: var(--s1);
+}
+nav {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--s1);
+}
+#sheet {
+  box-shadow: var(--s3);
+}
+
+/* buttons: rest */
+button {
+  transition:
+    background-color var(--lift),
+    border-color var(--lift),
+    color var(--lift),
+    box-shadow var(--lift),
+    transform var(--lift);
+}
+header button,
+.row button,
+.chips button,
+.issue button,
+.des button,
+#panel > button,
+#sh button,
+#su-head button,
+#zoom button,
+#pad button {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  box-shadow: var(--s1);
+}
+#undo,
+#redo {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* buttons: chosen, and the main action of each page */
+.row button.on:not([style]),
+.chips button.on,
+#views button.on,
+#zoom button.on,
+#save:not(.done),
+#own,
+#sf button,
+#su-go,
+.card .add {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--on);
+}
+#save.done {
+  background: var(--good-tint);
+  border-color: transparent;
+  color: var(--good);
+}
+#sf button,
+#su-go,
+#own {
+  box-shadow: 0 4px 12px light-dark(#1747c447, #0008);
+}
+.card .add {
+  box-shadow: none;
+  font-weight: 500;
+}
+.ask {
+  box-shadow: 0 4px 14px light-dark(#1747c43d, #0008);
+}
+.tot {
+  box-shadow: 0 4px 14px light-dark(#1747c43d, #0008);
+}
+button:disabled {
+  cursor: not-allowed;
+  box-shadow: none !important;
+}
+
+/* fields */
+.num,
+.txt,
+select,
+textarea {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 2px light-dark(#3a2a1c14, #0005);
+  transition:
+    border-color var(--lift),
+    box-shadow var(--lift);
+}
+.num button {
+  background: none;
+  border-radius: 9px;
+}
+.num:focus-within,
+.txt:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--blue);
+  outline: none;
+  box-shadow: 0 0 0 3px light-dark(#1747c42e, #8fb0ff47);
+}
+.num input:focus {
+  outline: none;
+}
+.txt[aria-invalid='true'] {
+  border-color: var(--bad);
+  outline: none;
+  background: var(--red-tint);
+}
+.line .txt,
+.line select {
+  background: var(--page);
+}
+
+/* cards */
+.card,
+.line {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  box-shadow: var(--s1);
+}
+.card {
+  transition:
+    border-color var(--lift),
+    box-shadow var(--lift),
+    transform var(--lift);
+}
+.card > button {
+  padding: 0 0 9px;
+  gap: 7px;
+  box-shadow: none;
+  border-radius: 0;
+}
+.card > button > span {
+  padding: 0 9px;
+}
+.card > button.add {
+  padding: 0;
+}
+.card img {
+  padding: 8px;
+  background: light-dark(var(--c, #e8e2da), color-mix(in oklab, var(--c, #e8e2da) 24%, #1d1916));
+  transition: background-color var(--lift);
+}
+[data-cat='drawers'],
+[data-tint='drawers'] {
+  --c: #f4d9c6;
+}
+[data-cat='base'],
+[data-tint='base'] {
+  --c: #ecd6b4;
+}
+[data-cat='wall'],
+[data-tint='wall'] {
+  --c: #f7e3a6;
+}
+[data-cat='tall'],
+[data-tint='tall'] {
+  --c: #dfe2bd;
+}
+[data-cat='cook'],
+[data-tint='cook'] {
+  --c: #f7c9bd;
+}
+[data-cat='hood'],
+[data-tint='hood'] {
+  --c: #cfd9e2;
+}
+[data-cat='sink'],
+[data-tint='sink'] {
+  --c: #bfe1ec;
+}
+[data-cat='fridge'],
+[data-tint='fridge'] {
+  --c: #c6d8fa;
+}
+[data-cat='wash'],
+[data-tint='wash'] {
+  --c: #c2e6dc;
+}
+[data-cat='seat'],
+[data-tint='seat'] {
+  --c: #f5d79a;
+}
+[data-cat='living'],
+[data-tint='living'] {
+  --c: #dccff2;
+}
+#prev {
+  background: light-dark(var(--c, #cbd3d6), color-mix(in oklab, var(--c, #cbd3d6) 24%, #1d1916));
+  box-shadow: var(--s1);
+}
+
+/* check page */
+.badge {
+  display: inline-block;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--bad);
+  color: light-dark(#fff, #3a0f0b);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.st-bad {
+  color: var(--bad);
+}
+.st-ok {
+  color: var(--good);
+}
+.issue {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--s1);
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.issue.bad {
+  background: var(--red-tint);
+  border-color: light-dark(#f0c4bf, #6e3831);
+}
+#panel table,
+.prs {
+  background: var(--soft);
+}
+#panel table {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  border-collapse: separate;
+  border-spacing: 0;
+  box-shadow: var(--s1);
+  overflow: hidden;
+}
+td,
+th {
+  padding: 9px 12px;
+}
+tr:last-child td {
+  border-bottom: 0;
+}
+th {
+  background: light-dark(#e9e4dd, #37312c);
+}
+
+/* floating controls over the picture */
+#views,
+#zoom button,
+#pad button,
+#vmenu {
+  box-shadow: var(--s2);
+}
+#views button {
+  box-shadow: none;
+}
+#hov {
+  position: absolute;
+  z-index: 3;
+  max-width: 260px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: light-dark(#1f1a16, #f3efea);
+  color: light-dark(#fff, #1f1a16);
+  font-size: 13px;
+  line-height: 1.3;
+  box-shadow: var(--s2);
+  pointer-events: none;
+}
+#hov[hidden] {
+  display: none;
+}
+#plan [data-i] rect,
+#plan [data-mk] circle {
+  transition:
+    fill-opacity var(--lift),
+    stroke var(--lift);
+}
+
+/* pressed */
+button:not(:disabled):active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+/* mouse over: only where there is a real pointer, so nothing sticks after a tap */
+@media (hover: hover) {
+  header button:not(:disabled):hover,
+  .row button:not(:disabled):hover,
+  .chips button:hover,
+  .issue button:hover,
+  .des button:hover,
+  #panel > button:hover,
+  #sh button:hover,
+  #su-head button:hover,
+  #zoom button:hover {
+    border-color: var(--blue);
+    box-shadow: var(--s2);
+    transform: translateY(-1px);
+  }
+  header button:not(:disabled):hover,
+  .row button:not([style]):not(:disabled):hover,
+  .chips button:hover,
+  .issue button:hover,
+  .des button:hover,
+  #panel > button:hover,
+  #sh button:hover,
+  #su-head button:hover,
+  #zoom button:hover,
+  #pad button:hover,
+  #vmenu button:hover,
+  #views button:not(.on):hover,
+  .num button:hover {
+    background: var(--tint);
+    color: var(--blue2);
+  }
+  .row button.on:not([style]):not(:disabled):hover,
+  .chips button.on:hover,
+  #zoom button.on:hover,
+  #save:not(.done):hover,
+  #own:hover,
+  #sf button:hover,
+  #su-go:not(:disabled):hover,
+  .card .add:hover {
+    background: var(--blue2);
+    border-color: var(--blue2);
+    color: var(--on);
+  }
+  #own:hover,
+  #sf button:hover,
+  #su-go:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 20px light-dark(#1747c45c, #000a);
+  }
+  .row .del:not(:disabled):hover,
+  .des .del:hover {
+    background: var(--red-tint);
+    border-color: var(--bad);
+    color: var(--bad);
+  }
+  .line .end .del:hover {
+    text-decoration: underline;
+  }
+  .sw button:hover {
+    transform: scale(1.06);
+  }
+  .ask button:hover {
+    background: light-dark(#dfe8ff, #1f2d52);
+    box-shadow: var(--s2);
+  }
+  nav button:not(.on):hover {
+    color: var(--blue);
+    border-color: var(--line);
+  }
+  .card:hover {
+    border-color: var(--blue);
+    box-shadow: var(--s2);
+    transform: translateY(-2px);
+  }
+  .num:hover:not(:focus-within),
+  .txt:hover:not(:focus),
+  select:hover:not(:focus),
+  textarea:hover:not(:focus) {
+    border-color: light-dark(#a89d91, #75695f);
+  }
+  tr:hover td,
+  .pr:hover {
+    background: var(--tint);
+  }
+  #plan [data-i]:hover rect {
+    fill-opacity: 0.7;
+    stroke: var(--blue);
+  }
+  #plan [data-mk]:hover circle {
+    stroke: var(--blue);
+  }
+}
+.pr {
+  margin: 0 -8px;
+  padding-inline: 8px;
+  border-radius: 8px;
+}
+@media (max-width: 520px) {
+  .badge {
+    min-width: 18px;
+    padding: 0 5px;
+    line-height: 18px;
+    font-size: 12px;
+  }
+}
+.pr {
+  border-radius: 0;
+}
+.card > button > span {
+  padding: 0 7px;
+}

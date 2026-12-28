@@ -516,7 +516,63 @@ if (G) {
       mode = 'drag';
     }
   };
+  // a mouse over a unit outlines it and shows its name and size
+  let over = 0,
+    overAt = null;
+  const outline = new T.LineSegments(
+    new T.EdgesGeometry(new T.BoxGeometry(1, 1, 1)),
+    new T.LineBasicMaterial({ color: 0x1747c4, depthTest: false, transparent: true, opacity: 0.75 }),
+  );
+  outline.visible = false;
+  outline.renderOrder = 8;
+  G.sc.add(outline);
+  const leave = () => {
+    over = 0;
+    overAt = null;
+    $('hov').hidden = true;
+    c.style.cursor = '';
+    if (outline.visible) {
+      outline.visible = false;
+      paint();
+    }
+  };
+  const hover = () => {
+    if (!overAt || pt.size || walk || view !== 3) return leave();
+    cast(overAt);
+    const h = ray
+        .intersectObjects(G.root.children, true)
+        .find((o) => o.object.isMesh && !(o.object.material.transparent && !o.object.userData.id)),
+      i = h && S.items.find((k) => k.id === h.object.userData.id);
+    if (!i) return leave();
+    const tip = $('hov'),
+      r = $('stage').getBoundingClientRect(),
+      x = overAt.clientX - r.left,
+      y = overAt.clientY - r.top;
+    if (over !== i.id) {
+      over = i.id;
+      tip.textContent = `${i.name}, ${R2(i.w)} × ${R2(i.d)} × ${R2(i.h)} cm`;
+      const b = box(i);
+      outline.scale.set(b.x1 - b.x0 + 2, i.h + 2, b.z1 - b.z0 + 2);
+      outline.position.set(i.x, i.y + i.h / 2, i.z);
+      outline.visible = i.id !== sel;
+      c.style.cursor = i.id === sel ? 'move' : 'pointer';
+      paint();
+    }
+    tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(x + 14, r.width - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 12) + 'px';
+  };
+  let hoverFrame = 0;
+  c.onpointerleave = leave;
   c.onpointermove = (e) => {
+    if (e.pointerType === 'mouse' && !pt.size) {
+      overAt = { clientX: e.clientX, clientY: e.clientY };
+      if (!hoverFrame)
+        hoverFrame = requestAnimationFrame(() => {
+          hoverFrame = 0;
+          hover();
+        });
+    } else if (over) leave();
     const p = pt.get(e.pointerId);
     if (!p) return;
     const dx = e.clientX - p[0],

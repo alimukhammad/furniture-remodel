@@ -257,6 +257,7 @@ async function act(x, y, el) {
 }
 $('save').onclick = () => act('designs');
 function sheet(top) {
+  $('sheet').dataset.tint = cat;
   const o = !!cat || qs >= 0 || dz;
   if ($('sheet').hidden === o) {
     $('sheet').hidden = !o;
@@ -394,7 +395,7 @@ function live() {
   const c = checks(),
     bad = new Set(c.filter((x) => x.bad).flatMap((x) => x.ids)),
     k = c.filter((x) => x.bad).length;
-  $('t-check').textContent = k ? `Check (${k})` : 'Check';
+  $('t-check').innerHTML = k ? `Check <span class="badge" aria-label="${k} to fix">${k}</span>` : 'Check';
   draw3(bad);
   draw2(bad);
   const i = cur();
@@ -405,7 +406,7 @@ function live() {
   const q = $('iss');
   if (q)
     q.innerHTML =
-      `<h2>${k ? k + (k > 1 ? ' things' : ' thing') + ' to fix' : 'Everything fits'}</h2>` +
+      `<h2 class="${k ? 'st-bad' : 'st-ok'}">${k ? k + (k > 1 ? ' things' : ' thing') + ' to fix' : 'Everything fits'}</h2>` +
       c
         .sort((a, b) => (b.bad || 0) - (a.bad || 0))
         .map(
